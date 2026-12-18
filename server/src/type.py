@@ -35,7 +35,13 @@ class OfflineState(TypedDict, total=False):
 
 
 type NodeName = Literal[
-    "to_md", "md_img", "md_table", "split_chunks", "recognize_entity", "embed_and_save"
+    "to_md",
+    "copy_md",
+    "md_img",
+    "md_table",
+    "split_chunks",
+    "recognize_entity",
+    "embed_and_save",
 ]
 
 # -1 致命异常失败，0 执行中，1 成功，2 基本成功但发生小异常

@@ -11,7 +11,9 @@ from src.utils.node_utils import node_wrap
 load_dotenv(override=True)
 
 
-def mineru_parse(origin_path: Path) -> Path:
+@node_wrap("to_md")
+def to_md(state: OfflineState) -> OfflineState:
+    origin_path = state["origin_path"]
     output_dir = Path(os.getenv("OUTPUT_DIR")) / origin_path.name
     md_path = output_dir / f"{origin_path.stem}.md"
 
@@ -33,14 +35,4 @@ def mineru_parse(origin_path: Path) -> Path:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(payload)
 
-    return md_path
-
-
-@node_wrap("to_md")
-def to_md(state: OfflineState) -> OfflineState:
-    md_path = mineru_parse(state["md_path"])
     return {"md_path": md_path}
-
-
-if __name__ == "__main__":
-    mineru_parse(Path(r"F:\rag-project\server\origin\hak180产品安全手册.pdf"))

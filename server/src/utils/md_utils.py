@@ -95,11 +95,9 @@ def extract_tables(md_path: Path, max_length=100) -> tuple[str, list[MdTable]]:
 
 def replace_images(content: str, imgs: list[MdImg]) -> str:
     for img in sorted(imgs, key=lambda x: x["start"], reverse=True):
-        content = (
-            content[: img["start"]]
-            + f"![{img['alt']}]({img['src']})"
-            + content[img["end"] :]
-        )
+        # alt 或 src 为空则删除整张图片
+        replacement = f"![{img['alt']}]({img['src']})" if img["alt"] and img["src"] else ""
+        content = content[: img["start"]] + replacement + content[img["end"] :]
     return content
 
 

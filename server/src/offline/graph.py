@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from langgraph.graph import END, START, StateGraph
+from src.offline.nodes.copy_md import copy_md
 from src.offline.nodes.embed_and_save import embed_and_save
 from src.offline.nodes.md_img import md_img
 from src.offline.nodes.md_table import md_table
@@ -22,10 +23,8 @@ from src.utils.task_utils import (
 def start_router(state: OfflineState):
     """按文件后缀决定后续流程"""
     suffix = state.get("origin_path").suffix
-    if suffix == ".txt":
-        return "recognize_entity"
-    elif suffix in [".md", ".markdown"]:
-        return "md_img"
+    if suffix in [".txt", ".md", ".markdown"]:
+        return "copy_md"
     elif suffix in [".pdf", ".doc", ".docx"]:
         return "to_md"
     else:
@@ -36,6 +35,7 @@ def get_graph():
     builder = StateGraph(state_schema=OfflineState)
 
     builder.add_node(to_md)
+    builder.add_node(copy_md)
     builder.add_node(md_img)
     builder.add_node(md_table)
     builder.add_node(recognize_entity)
@@ -44,6 +44,7 @@ def get_graph():
 
     builder.add_conditional_edges(START, start_router)
     builder.add_edge("to_md", "md_img")
+    builder.add_edge("copy_md", "md_img")
     builder.add_edge("md_img", "md_table")
     builder.add_edge("md_table", "recognize_entity")
     builder.add_edge("recognize_entity", "split_chunks")
@@ -68,7 +69,7 @@ if __name__ == "__main__":
         state = graph.invoke(
             input={
                 "task_id": task_id,
-                "origin_path": origin_path,
+                "origin_path": origin_path
             }
         )
     finally:
