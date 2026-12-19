@@ -119,8 +119,13 @@ def md_img(state: OfflineState) -> OfflineState:
     md_path = state["md_path"]
     context, imgs = extract_images(md_path)
     orig_src = {
-        img["start"]: img["src"] for img in imgs
-    }  # 记录原始 src，错误上报统一用它
+        img["start"]: (
+            img["src"]
+            if len(img["src"]) <= 50
+            else img["src"][:25] + "…" + img["src"][-25:]
+        )
+        for img in imgs
+    }  # 记录原始 src（超50字符取前25后25，中间省略号），错误上报统一用它
 
     # 非本地图片存到本地，不合法的置为""
     for img in imgs:
@@ -145,13 +150,15 @@ def md_img(state: OfflineState) -> OfflineState:
             inputs, return_exceptions=True
         )
         for img, res in zip(batch_imgs, results):
+            if res is None:
+                res = ValueError("模型未返回结构化结果")
             if isinstance(res, Exception):
                 img["alt"] = ""
                 record_node_error(
                     task_id, "md_img", res, f"{orig_src[img['start']]}: {res}"
                 )
             else:
-                img["alt"] = res.alt[:100]
+                img["alt"] = res.alt
 
     # 把本地图片上传到 minio
     prefix = f"{state['origin_path'].name}/images"
