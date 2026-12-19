@@ -69,7 +69,8 @@ if __name__ == "__main__":
         state = graph.invoke(
             input={
                 "task_id": task_id,
-                "origin_path": origin_path
+                "origin_path": origin_path,
+                "origin_url": ""
             }
         )
     finally:

@@ -54,7 +54,9 @@ def init_chunk_collection():
     schema.add_field("dense_vector", DataType.FLOAT_VECTOR, dim=dim)
     schema.add_field("sparse_vector", DataType.SPARSE_FLOAT_VECTOR)
     schema.add_field("entity_name", DataType.VARCHAR, max_length=512)
-    schema.add_field("metadata", DataType.JSON)
+    schema.add_field(
+        "metadata", DataType.JSON
+    )  # metadata: { filename, origin_url, cur_title, all_titles }
 
     # 分块数量多，近似检索
     index_params = client.prepare_index_params()

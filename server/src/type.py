@@ -22,7 +22,7 @@ class MdTable(TypedDict):
 class Chunk(TypedDict):
     cur_title: str  # 当前标题（含 #）
     all_titles: list[str]  # 所有标题（含 #）
-    content: str  # 正文（不含标题）
+    content: str  # 正文（含当前标题）
 
 
 class OfflineState(TypedDict, total=False):
