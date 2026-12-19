@@ -12,9 +12,13 @@ running_tasks: dict[str, Task] = {}
 
 _lock = threading.Lock()
 
+# 文件名注册与删除互斥：delete_file 全程持有，task_start 注册时持有
+filename_lock = threading.Lock()
+
 
 def task_start(task_id: str, filename: str | None = None):
-    with _lock:
+    # 与 delete_file 互斥：要么注册在先（删除被拒），要么删除完成后再上传
+    with filename_lock, _lock:
         # 仅 offline 任务（有 filename）做同名去重
         if filename is not None and any(
             t.get("filename") == filename and t["status"] == 0
@@ -58,6 +62,10 @@ def save_task(task: Task):
     }
     if "filename" in task:
         doc["filename"] = task["filename"]
+    # 保留已有的删除标记，避免整文档替换时把 task.deleted 覆盖掉
+    old = task_collection.find_one({"_id": task["task_id"]}, {"task.deleted": 1})
+    if old and old.get("task", {}).get("deleted"):
+        task["deleted"] = True
     task_collection.replace_one({"_id": task["task_id"]}, doc, upsert=True)
 
 

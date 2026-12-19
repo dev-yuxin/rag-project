@@ -1,16 +1,24 @@
 import os
+import shutil
 import uuid
 from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import UploadFile
 from src.offline.graph import get_graph
-from src.storage.milvus import client, entity_collection_name, init_milvus
-from src.storage.minio import init_bucket, upload_file_to_bucket
+from src.storage.milvus import (
+    chunk_collection_name,
+    client,
+    entity_collection_name,
+    init_milvus,
+)
+from src.storage.minio import clear_bucket_prefix, init_bucket, upload_file_to_bucket
 from src.utils.task_utils import (
     clear_task,
+    filename_lock,
     running_tasks,
     save_task,
+    task_collection,
     task_end,
     task_start,
 )
@@ -93,6 +101,43 @@ class UploadService:
         )
         return is_running, is_existed
 
+    def delete_file(self, filename: str):
+        # 与 has_file 一致，查询前先归一化文件名
+        path = Path(filename)
+        filename = path.with_suffix(path.suffix.lower()).name
+        # 全程持锁，与 task_start 注册互斥，防止删除期间同名文件并发上传
+        with filename_lock:
+            # 运行中任务（含已完成未落库）一律拒绝，不允许删除正在上传/处理的文件
+            if any(
+                t.get("filename") == filename for t in list(running_tasks.values())
+            ):
+                raise ValueError("文件正在处理中，请稍后再试")
+            if not task_collection.count_documents(
+                {"filename": filename, "task.deleted": {"$ne": True}}, limit=1
+            ):
+                raise ValueError("文件不存在")
+
+            try:
+                # 转义引号和反斜杠，防止用户输入改变 filter 表达式语义
+                escaped = filename.replace("\\", "\\\\").replace('"', '\\"')
+                client.delete(entity_collection_name, filter=f'filename == "{escaped}"')
+                client.delete(
+                    chunk_collection_name, filter=f'metadata["filename"] == "{escaped}"'
+                )
+                clear_bucket_prefix(filename)
+                for dir_path in (
+                    Path(os.getenv("ORIGIN_DIR")) / filename,
+                    Path(os.getenv("OUTPUT_DIR")) / filename,
+                ):
+                    if dir_path.exists():
+                        shutil.rmtree(dir_path)
+                # 最后标记删除；中途失败时记录未标记，重试会重新执行（各步删除均幂等）
+                task_collection.update_many(
+                    {"filename": filename}, {"$set": {"task.deleted": True}}
+                )
+            except Exception as error:
+                raise RuntimeError("文件删除失败，请重试") from error
+
     def run_offline_graph(self, task_id: str, origin_path: Path, origin_url: str):
         # 任务已在 upload_file 中注册，这里只负责执行与收尾
         input_state = {
@@ -105,5 +150,7 @@ class UploadService:
         finally:
             task_end(task_id)
             task = running_tasks[task_id]
-            clear_task(task_id)
+            # 先落库再移出 running_tasks：删除接口拒绝任何在跑的同名任务，
+            # 保证 save_task 不会与 delete_file 的标记删除交错
             save_task(task)
+            clear_task(task_id)

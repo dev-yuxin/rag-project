@@ -61,3 +61,4 @@ class Task(TypedDict):
     filename: NotRequired[str]  # 仅 offline 任务有
     status: Status
     steps: list[Step]
+    deleted: NotRequired[bool]  # 文件已删除标记

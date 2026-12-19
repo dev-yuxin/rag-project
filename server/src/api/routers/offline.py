@@ -64,7 +64,7 @@ class TaskResponse(BaseModel):
 def get_task(task_id: str):
     try:
         task = task_utils.get_task(task_id)
-        if task is None:
+        if task is None or task.get("deleted"):
             return TaskResponse(success=False, message="任务不存在")
         return TaskResponse(task=task)
     except Exception as error:  # noqa: BLE001
@@ -80,7 +80,26 @@ class TaskListResponse(BaseModel):
 @router.get("/task", response_model=TaskListResponse)
 def get_all_tasks():
     try:
-        task_list = [doc["task"] for doc in task_utils.task_collection.find()]
+        task_list = [
+            doc["task"]
+            for doc in task_utils.task_collection.find({"task.deleted": {"$ne": True}})
+        ]
         return TaskListResponse(task_list=task_list)
     except Exception as error:  # noqa: BLE001
         return TaskListResponse(success=False, message=str(error))
+
+
+class DeleteResponse(BaseModel):
+    success: bool = Field(default=True, description="接口是否成功")
+    message: str = Field(default="", description="接口异常信息")
+
+
+@router.post("/delete", response_model=DeleteResponse)
+def delete_by_filename(
+    filename: str, service: UploadService = Depends(get_upload_service)  # noqa: B008
+):
+    try:
+        service.delete_file(filename)
+        return DeleteResponse()
+    except Exception as error:  # noqa: BLE001
+        return DeleteResponse(success=False, message=str(error))
