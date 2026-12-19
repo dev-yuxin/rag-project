@@ -51,4 +51,5 @@ def md_table(state: OfflineState) -> OfflineState:
 
     # 替换写回原文件
     md_path.write_text(replace_tables(context, tables), encoding="utf-8")
+    
     return {}

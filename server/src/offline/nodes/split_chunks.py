@@ -94,4 +94,5 @@ def split_chunks(state: OfflineState) -> OfflineState:
     chunks = split_by_size(chunks)
     for chunk in chunks:
         chunk["content"] = (chunk["cur_title"] + "\n\n" + chunk["content"]).strip()
+    
     return {"chunks": chunks}

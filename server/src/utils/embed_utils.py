@@ -27,18 +27,20 @@ class Embedding(TypedDict):
 
 def embed_texts(texts: list[str]) -> Embeddings:
     output = bge_m3.encode_documents(texts)
+    sparse = []
+    for row in output["sparse"]:
+        # 新版 scipy 逐行取出的是 coo_array，需转 csr 才有 indices
+        row = row.tocsr()
+        sparse.append(dict(zip(row.indices.tolist(), row.data.tolist())))
     return {
         "dense": [v.tolist() for v in output["dense"]],
-        "sparse": [
-            dict(zip(row.indices.tolist(), row.data.tolist()))
-            for row in output["sparse"]
-        ],
+        "sparse": sparse,
     }
 
 
 def embed_text(text: str) -> Embedding:
     output = bge_m3.encode_queries([text])
-    row = output["sparse"][0]
+    row = output["sparse"][0].tocsr()
     return {
         "dense": output["dense"][0].tolist(),
         "sparse": dict(zip(row.indices.tolist(), row.data.tolist())),

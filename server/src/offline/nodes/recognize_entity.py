@@ -31,4 +31,5 @@ def recognize_entity(state: OfflineState) -> OfflineState:
     except Exception as e:  # noqa: BLE001
         record_node_error(task_id, "recognize_entity", e, "实体识别失败")
         entity_name = ""
+    
     return {"entity_name": entity_name}
