@@ -9,7 +9,7 @@ from src.utils.task_utils import running_tasks
 def node_start(task_id: str, node_name: NodeName):
     log(task_id, node_name, "start")
     running_tasks[task_id]["steps"].append(
-        Step(node_name=node_name, start=int(time.time()), end=0, status=0, errors=[])
+        Step(node_name=node_name, start=time.time(), end=0, status=0, errors=[])
     )
 
 
@@ -20,7 +20,7 @@ def node_end(task_id: str, node_name: NodeName):
         for s in reversed(running_tasks[task_id]["steps"])
         if s["node_name"] == node_name
     )
-    step["end"] = int(time.time())
+    step["end"] = time.time()
     # 致命异常已由 record_node_error 置 -1，不覆盖；否则按有无 errors 推导
     if step["status"] != -1:
         step["status"] = 2 if step["errors"] else 1

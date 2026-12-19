@@ -50,8 +50,8 @@ type Status = Literal[-1, 0, 1, 2]
 
 class Step(TypedDict):
     node_name: NodeName
-    start: int
-    end: int  # 结束时间戳 0 表示还未结束
+    start: float
+    end: float  # 结束时间戳 0 表示还未结束
     status: Status
     errors: list[str]
 
