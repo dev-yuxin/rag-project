@@ -80,10 +80,19 @@ class TaskListResponse(BaseModel):
 @router.get("/task", response_model=TaskListResponse)
 def get_all_tasks():
     try:
-        task_list = [
-            doc["task"]
-            for doc in task_utils.task_collection.find({"task.deleted": {"$ne": True}})
-        ]
+        # 按时间倒序，同 filename 只保留最新一条；无 filename 的任务不去重
+        task_list = []
+        seen_filenames = set()
+        for doc in task_utils.task_collection.find(
+            {"task.deleted": {"$ne": True}}
+        ).sort("timestamp", -1):
+            task = doc["task"]
+            filename = task.get("filename")
+            if filename is not None:
+                if filename in seen_filenames:
+                    continue
+                seen_filenames.add(filename)
+            task_list.append(task)
         return TaskListResponse(task_list=task_list)
     except Exception as error:  # noqa: BLE001
         return TaskListResponse(success=False, message=str(error))
