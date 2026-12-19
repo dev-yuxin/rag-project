@@ -16,7 +16,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# uvicorn main:app --reload
+# uvicorn main:app
 if __name__ == "__main__":
     uvicorn.run(
         app="main:app",

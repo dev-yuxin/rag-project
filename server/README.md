@@ -30,3 +30,8 @@ mineru-models-download MinerU2.5-Pro-2605-1.2B-GGUF -s modelscope
 ```bash
 git clone https://www.modelscope.cn/BAAI/bge-m3.git
 ```
+
+启动服务
+```bash
+uvicorn main:app
+```
